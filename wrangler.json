@@ -1,6 +1,6 @@
 {
     "name": "github-followers",
-    "compatibility_date": "2025-08-13",
+    "compatibility_date": "2026-12-10",
     "main": "worker.mjs",
     "build": {
         "command": "node build.mjs"
