@@ -7,7 +7,7 @@
         "fmt:check": "oxfmt --check"
     },
     "devDependencies": {
-        "oxfmt": "0.80.0",
-        "wrangler": "4.30.0"
+        "oxfmt": "0.82.0",
+        "wrangler": "4.173.1"
     }
 }
