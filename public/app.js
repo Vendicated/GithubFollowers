@@ -10,7 +10,7 @@ const date = new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC"
 });
 
-const search = $("input");
+const search = $("#explorer input[type=search]");
 const mutuals = $("#mutuals");
 const refresh = $("#refresh");
 const status = $("#status");
@@ -21,6 +21,7 @@ const direction = $("#direction");
 const template = $("#row");
 
 let users = [];
+let partialResults = false;
 let maxAge;
 let sortKey;
 let ascending = false;
@@ -111,6 +112,9 @@ function emptyMessage() {
     if (!progress.hidden) {
         return users.length ? "No matches in the profiles loaded so far." : "Loading the first profiles...";
     }
+    if (partialResults) {
+        return "Loading stopped. Use Refresh to search all followers.";
+    }
     return users.length ? "No followers match your filters." : "No followers yet.";
 }
 
@@ -139,7 +143,7 @@ for (const button of sortButtons) {
 }
 sortSelect.onchange = () => setSort(sortSelect.value);
 direction.onclick = () => setSort(sortKey);
-search.oninput = firstPage;
+search.addEventListener("input", firstPage);
 mutuals.onclick = () => {
     mutuals.ariaPressed = mutuals.ariaPressed !== "true";
     firstPage();
@@ -155,6 +159,7 @@ $("#prev").onclick = () => changePage(-1);
 $("#next").onclick = () => changePage(1);
 
 function showSnapshot(snapshot) {
+    partialResults = !snapshot.updatedAt;
     const today = new Date();
     users = snapshot.users.map(user => {
         const createdAt = new Date(user.createdAt);
@@ -240,15 +245,19 @@ async function loadFollowers() {
     const previousStatus = status.textContent;
     status.textContent = "Loading followers...";
 
+    function onProgress(partial, total) {
+        progress.max = total;
+        progress.value = partial.users.length;
+        status.textContent = `Loading ${number.format(partial.users.length)} of ${number.format(total)}`;
+        if (!keepPrevious) {
+            showSnapshot(partial);
+        }
+    }
+
     try {
         const token = sessionStorage.getItem(tokenKey);
-        const snapshot = await fetchFollowers(token, (partial, total) => {
-            progress.max = total;
-            progress.value = partial.users.length;
-            status.textContent = `Loading ${number.format(partial.users.length)} of ${number.format(total)}`;
-            if (!keepPrevious) {
-                showSnapshot(partial);
-            }
+        const snapshot = await fetchFollowers(token, onProgress, seconds => {
+            status.textContent = `Retrying in ${seconds}s...`;
         });
         progress.hidden = true;
         showSnapshot(snapshot);
@@ -259,8 +268,8 @@ async function loadFollowers() {
         if (cause instanceof SignInExpired) {
             clearSession();
             showLogin();
-        } else if (!keepPrevious) {
-            $("#empty").textContent = "Loading stopped. Use Refresh to try again.";
+        } else if (partialResults) {
+            $("#empty").textContent = emptyMessage();
         }
         showError(cause);
     } finally {

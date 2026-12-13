@@ -104,11 +104,34 @@ async function fetchProfiles(request, ids) {
     }));
 }
 
-export async function fetchFollowers(token, onProgress) {
-    const controller = new AbortController();
+async function retryDelay(response) {
+    const { headers } = response;
+    const retryAfter = Number(headers.get("retry-after"));
+    const exhausted = headers.get("x-ratelimit-remaining") === "0";
+    const reset = Number(headers.get("x-ratelimit-reset"));
+    if (exhausted && reset) {
+        return Math.max(1, retryAfter, reset - Math.floor(Date.now() / 1000));
+    }
+    if (retryAfter > 0) {
+        return retryAfter;
+    }
+    if (exhausted || response.status === 429 || /rate limit/i.test(await response.text())) {
+        return 60;
+    }
+    return 1;
+}
 
-    async function request(path, body) {
-        const response = await fetch(`https://api.github.com${path}`, {
+export async function fetchFollowers(token, onProgress, onRetry) {
+    const controller = new AbortController();
+    let retryAt = 0;
+
+    async function send(path, body) {
+        while (retryAt > Date.now()) {
+            await new Promise(resolve => setTimeout(resolve, retryAt - Date.now()));
+            controller.signal.throwIfAborted();
+        }
+
+        return fetch(`https://api.github.com${path}`, {
             method: body ? "POST" : "GET",
             headers: {
                 Authorization: `Bearer ${token}`,
@@ -117,6 +140,23 @@ export async function fetchFollowers(token, onProgress) {
             body: JSON.stringify(body),
             signal: AbortSignal.any([controller.signal, AbortSignal.timeout(30000)])
         });
+    }
+
+    async function request(path, body) {
+        let response = await send(path, body);
+        if (response.status === 403 || response.status === 429) {
+            const seconds = await retryDelay(response);
+            if (seconds > 60) {
+                throw new Error(`GitHub rate limit reached. Try refreshing in ${Math.ceil(seconds / 60)} minutes.`);
+            }
+            const nextAttempt = Date.now() + seconds * 1000;
+            if (nextAttempt > retryAt) {
+                retryAt = nextAttempt;
+                onRetry?.(seconds);
+            }
+            response = await send(path, body);
+        }
+
         if (response.status === 401) {
             throw new SignInExpired("Your GitHub session expired. Please sign in again.");
         }
