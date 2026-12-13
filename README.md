@@ -2,6 +2,8 @@
 
 Search your GitHub followers, filter by mutuals, and sort by account age, follower count, or public repos.
 
+![](./dashboard.png)
+
 ## Run locally
 
 1. [Register a GitHub OAuth app](https://github.com/settings/applications/new) with `http://127.0.0.1:4173/` as both the homepage and callback URL.
