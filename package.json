@@ -1,0 +1,13 @@
+{
+    "name": "github-followers",
+    "private": true,
+    "scripts": {
+        "dev": "wrangler dev --env dev",
+        "fmt": "oxfmt",
+        "fmt:check": "oxfmt --check"
+    },
+    "devDependencies": {
+        "oxfmt": "0.80.0",
+        "wrangler": "4.30.0"
+    }
+}

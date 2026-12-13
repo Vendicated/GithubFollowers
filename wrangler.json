@@ -1,0 +1,23 @@
+{
+    "name": "github-followers",
+    "compatibility_date": "2025-08-13",
+    "main": "worker.mjs",
+    "build": {
+        "command": "node build.mjs"
+    },
+    "env": {
+        "dev": {
+            "build": {
+                "command": "node --env-file=.dev.vars build.mjs",
+                "watch_dir": ["build.mjs", "worker.mjs", ".dev.vars"]
+            }
+        }
+    },
+    "assets": {
+        "directory": "./public"
+    },
+    "dev": {
+        "ip": "127.0.0.1",
+        "port": 4173
+    }
+}

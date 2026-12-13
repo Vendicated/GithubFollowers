@@ -1,0 +1,8 @@
+followers.json
+followers.json.tmp
+.dev.vars*
+!.dev.vars.example
+.env*
+.wrangler/
+node_modules/
+public/env.js

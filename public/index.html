@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>GitHub followers</title>
+        <link rel="icon" href="data:," />
+        <meta name="referrer" content="strict-origin" />
+        <link rel="stylesheet" href="./style.css" />
+        <script type="module" src="./app.js"></script>
+    </head>
+    <body>
+        <header>
+            <div class="container">
+                <svg class="github" viewBox="0 0 24 24" role="img" aria-label="GitHub">
+                    <path
+                        fill="currentColor"
+                        d="M12 0C5.37 0 0 5.37 0 12c0 5.3 3.438 9.8 8.205 11.385.6.11.82-.26.82-.577v-2.17c-3.338.726-4.042-1.61-4.042-1.61-.546-1.387-1.333-1.757-1.333-1.757-1.09-.745.083-.73.083-.73 1.205.084 1.84 1.237 1.84 1.237 1.07 1.835 2.807 1.305 3.492.998.108-.775.42-1.305.763-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.467-2.38 1.235-3.22-.123-.303-.535-1.523.117-3.176 0 0 1.008-.322 3.3 1.23.957-.266 1.98-.398 3-.403 1.02.005 2.043.137 3 .403 2.29-1.552 3.297-1.23 3.297-1.23.653 1.653.24 2.873.118 3.176.77.84 1.233 1.91 1.233 3.22 0 4.61-2.803 5.625-5.475 5.92.43.37.823 1.102.823 2.222v3.293c0 .32.218.694.825.577C20.565 21.797 24 17.298 24 12c0-6.63-5.37-12-12-12z"
+                    />
+                </svg>
+                <a id="owner" hidden>
+                    <img width="28" height="28" alt="" />
+                    <span></span>
+                </a>
+                <span id="status" role="status"></span>
+                <button id="refresh" hidden>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M20 10a8 8 0 0 0-14-3l-2 3m0-6v6h6m-6 4a8 8 0 0 0 14 3l2-3m0 6v-6h-6" />
+                    </svg>
+                    Refresh
+                </button>
+                <button id="sign-out" hidden>Sign out</button>
+            </div>
+        </header>
+        <main class="container">
+            <progress hidden aria-label="Follower profiles loaded"></progress>
+            <section id="login" hidden>
+                <h1>GitHub followers</h1>
+                <p>Sort your followers by account age, follower count or public repos, and see who you follow back.</p>
+                <button id="sign-in">Sign in with GitHub</button>
+            </section>
+            <p id="error" role="alert" hidden></p>
+            <section id="explorer" hidden>
+                <div class="toolbar">
+                    <h1>Followers <span id="total"></span></h1>
+                    <label class="search">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="10.5" cy="10.5" r="7" />
+                            <path d="m16 16 5 5" />
+                        </svg>
+                        <input
+                            type="search"
+                            placeholder="Search followers..."
+                            aria-label="Search by username or name"
+                        />
+                    </label>
+                    <button id="mutuals" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 8h17l-5-5m6 13H4l5 5" />
+                        </svg>
+                        Mutuals <span></span>
+                    </button>
+                </div>
+                <div class="mobile-sort">
+                    Sort by
+                    <select aria-label="Sort by"></select>
+                    <button id="direction"></button>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th><button data-sort="login">Profile</button></th>
+                            <th><button data-sort="followers">Followers</button></th>
+                            <th><button data-sort="following">Following</button></th>
+                            <th><button data-sort="repos">Public repos</button></th>
+                            <th><button data-sort="age">Account age</button></th>
+                            <th><button data-sort="createdAt">Joined GitHub</button></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <p id="empty" hidden>No followers match your filters.</p>
+                <footer>
+                    <span id="range" aria-live="polite"></span>
+                    <button id="prev">Previous</button>
+                    <button id="next">Next</button>
+                </footer>
+            </section>
+        </main>
+        <template id="row">
+            <tr>
+                <td class="rank"></td>
+                <td class="profile">
+                    <a target="_blank" rel="noopener">
+                        <img loading="lazy" alt="" width="36" height="36" />
+                        <div>
+                            <strong></strong>
+                            <small></small>
+                        </div>
+                    </a>
+                </td>
+                <td data-label="Followers"></td>
+                <td data-label="Following"></td>
+                <td data-label="Public repos"></td>
+                <td class="age">
+                    <span></span>
+                    <div class="track"><div></div></div>
+                </td>
+                <td class="joined"></td>
+            </tr>
+        </template>
+    </body>
+</html>
