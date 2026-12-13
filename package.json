@@ -9,5 +9,6 @@
     "devDependencies": {
         "oxfmt": "0.82.0",
         "wrangler": "4.173.1"
-    }
+    },
+    "packageManager": "pnpm@12.29.0"
 }
