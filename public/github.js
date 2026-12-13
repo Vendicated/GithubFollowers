@@ -92,16 +92,23 @@ async function fetchProfiles(request, ids) {
         throw new Error(errors[0].message);
     }
 
-    return data.nodes.map(user => ({
-        login: user.login,
-        name: user.name,
-        avatarUrl: user.avatarUrl,
-        createdAt: user.createdAt,
-        mutual: user.viewerIsFollowing,
-        followers: user.followers.totalCount,
-        following: user.following.totalCount,
-        repos: user.repositories.totalCount
-    }));
+    return data.nodes.map(user => {
+        const followers = user.followers.totalCount;
+        const following = user.following.totalCount;
+        // Everyone here follows the viewer, so two zeroes mean GitHub hid the counts.
+        const privateProfile = followers === 0 && following === 0;
+
+        return {
+            login: user.login,
+            name: user.name,
+            avatarUrl: user.avatarUrl,
+            createdAt: user.createdAt,
+            mutual: user.viewerIsFollowing,
+            followers: privateProfile ? null : followers,
+            following: privateProfile ? null : following,
+            repos: user.repositories.totalCount
+        };
+    });
 }
 
 async function retryDelay(response) {

@@ -59,8 +59,8 @@ function makeRow(user, rank) {
         profile.querySelector("strong").append(icon);
     }
 
-    followers.textContent = number.format(user.followers);
-    following.textContent = number.format(user.following);
+    followers.textContent = user.followers === null ? "Private" : number.format(user.followers);
+    following.textContent = user.following === null ? "Private" : number.format(user.following);
     repos.textContent = number.format(user.repos);
     age.querySelector("span").textContent = user.ageLabel;
     age.querySelector(".track div").style.width = `${(100 * user.age) / maxAge}%`;
@@ -72,6 +72,12 @@ function makeRow(user, rank) {
 function compare(a, b) {
     if (sortKey === "login") {
         return ascending ? a.login.localeCompare(b.login) : b.login.localeCompare(a.login);
+    }
+
+    const aHidden = a[sortKey] === null;
+    const bHidden = b[sortKey] === null;
+    if (aHidden !== bHidden) {
+        return aHidden ? 1 : -1;
     }
 
     const difference = a[sortKey] - b[sortKey];
@@ -211,8 +217,8 @@ function showError(cause) {
 }
 
 function clearSession() {
-    sessionStorage.removeItem(tokenKey);
-    sessionStorage.removeItem(snapshotKey);
+    localStorage.removeItem(tokenKey);
+    localStorage.removeItem(snapshotKey);
 }
 
 function showLogin() {
@@ -229,14 +235,14 @@ function showLogin() {
 
 function cacheSnapshot(snapshot) {
     try {
-        sessionStorage.setItem(snapshotKey, JSON.stringify(snapshot));
+        localStorage.setItem(snapshotKey, JSON.stringify(snapshot));
     } catch {
         // Large follower lists can exceed the browser's storage quota.
-        sessionStorage.removeItem(snapshotKey);
+        localStorage.removeItem(snapshotKey);
     }
 }
 
-async function loadFollowers() {
+async function loadFollowers(token) {
     refresh.disabled = true;
     error.hidden = true;
     progress.hidden = false;
@@ -255,15 +261,19 @@ async function loadFollowers() {
     }
 
     try {
-        const token = sessionStorage.getItem(tokenKey);
         const snapshot = await fetchFollowers(token, onProgress, seconds => {
             status.textContent = `Retrying in ${seconds}s...`;
         });
         progress.hidden = true;
-        showSnapshot(snapshot);
-        cacheSnapshot(snapshot);
+        if (token === localStorage.getItem(tokenKey)) {
+            showSnapshot(snapshot);
+            cacheSnapshot(snapshot);
+        }
     } catch (cause) {
         progress.hidden = true;
+        if (token !== localStorage.getItem(tokenKey)) {
+            return;
+        }
         status.textContent = keepPrevious ? previousStatus : `Loaded ${number.format(users.length)} profiles`;
         if (cause instanceof SignInExpired) {
             clearSession();
@@ -284,25 +294,28 @@ async function start() {
         try {
             const token = await finishSignIn(params);
             clearSession();
-            sessionStorage.setItem(tokenKey, token);
+            localStorage.setItem(tokenKey, token);
         } catch (cause) {
             showError(cause);
         }
         status.textContent = "";
     }
 
-    if (!sessionStorage.getItem(tokenKey)) {
+    const token = localStorage.getItem(tokenKey);
+    if (!token) {
         showLogin();
         return;
     }
 
     signOutButton.hidden = false;
     refresh.hidden = false;
-    const cached = sessionStorage.getItem(snapshotKey);
+    refresh.onclick = () => loadFollowers(token);
+
+    const cached = localStorage.getItem(snapshotKey);
     if (cached) {
         showSnapshot(JSON.parse(cached));
     } else {
-        await loadFollowers();
+        await loadFollowers(token);
     }
 }
 
@@ -320,6 +333,10 @@ signOutButton.onclick = () => {
     clearSession();
     location.reload();
 };
-refresh.onclick = loadFollowers;
+window.addEventListener("storage", event => {
+    if (event.key === tokenKey) {
+        location.reload();
+    }
+});
 setSort("followers");
 start();
